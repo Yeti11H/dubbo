@@ -582,8 +582,15 @@ public class URLParam {
                     if (newMethodParams == null) {
                         newMethodParams = new HashMap<>(METHOD_PARAMETERS);
                     }
-                    Map<String, String> methodMap =
-                            newMethodParams.computeIfAbsent(methodSplit[1], (k) -> new HashMap<>());
+                    Map<String, String> methodMap = newMethodParams.get(methodSplit[1]);
+                    if (methodMap == null) {
+                        methodMap = new HashMap<>();
+                    } else if (methodMap == METHOD_PARAMETERS.get(methodSplit[1])) {
+                        // the nested map is still shared with the URLParam this one was derived from,
+                        // copy it before writing so that the original is not modified
+                        methodMap = new HashMap<>(methodMap);
+                    }
+                    newMethodParams.put(methodSplit[1], methodMap);
                     methodMap.put(methodSplit[0], entry.getValue());
                 }
             } else {
@@ -721,6 +728,12 @@ public class URLParam {
                     }
                     Map<String, String> methodMap = newMethodParams.get(methodSplit[1]);
                     if (CollectionUtils.isNotEmptyMap(methodMap)) {
+                        if (methodMap == METHOD_PARAMETERS.get(methodSplit[1])) {
+                            // the nested map is still shared with the URLParam this one was derived from,
+                            // copy it before writing so that the original is not modified
+                            methodMap = new HashMap<>(methodMap);
+                            newMethodParams.put(methodSplit[1], methodMap);
+                        }
                         methodMap.remove(methodSplit[0]);
                     }
                 }
